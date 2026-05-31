@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Emparejador de Ciudades</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: system-ui, sans-serif; background: #f5f5f0; color: #1a1a1a; min-height: 100vh; }
+  .container { max-width: 700px; margin: 0 auto; padding: 1.5rem 1rem; }
+  h1 { font-size: 20px; font-weight: 600; margin-bottom: 1.5rem; }
+  .tabs { display: flex; gap: 4px; border-bottom: 1px solid #ddd; margin-bottom: 1rem; }
+  .tab { padding: 8px 16px; font-size: 14px; border: none; background: none; cursor: pointer; color: #666; border-bottom: 2px solid transparent; margin-bottom: -1px; }
+  .tab.active { color: #1864ab; border-bottom-color: #1864ab; font-weight: 500; }
+  .panel { display: none; }
+  .panel.active { display: block; }
+  .upload-zone { border: 2px dashed #ccc; border-radius: 12px; padding: 2rem; text-align: center; cursor: pointer; background: #fafafa; transition: background 0.15s; }
+  .upload-zone:hover { background: #f0f0f0; }
+  .upload-zone i { font-size: 36px; color: #aaa; }
+  .upload-label { font-size: 14px; color: #666; margin-top: 8px; display: block; }
+  input[type="file"] { display: none; }
+  .btn { height: 36px; padding: 0 16px; border: 1px solid #ccc; border-radius: 8px; background: #fff; color: #1a1a1a; cursor: pointer; font-size: 14px; display: inline-flex; align-items: center; gap: 6px; }
+  .btn:hover { background: #f0f0f0; }
+  .btn-primary { background: #e7f0fd; color: #1864ab; border-color: #a5c8f5; font-weight: 500; }
+  .btn-primary:hover { background: #d0e4fb; }
+  .btn-danger { color: #c92a2a; border-color: #f5a5a5; }
+  .btn-danger:hover { background: #fff0f0; }
+  .city-row { display: grid; grid-template-columns: 60px 1fr 110px 60px 36px; gap: 6px; align-items: center; padding: 5px 8px; background: #f5f5f5; border-radius: 8px; margin-bottom: 6px; }
+  .city-row input { height: 30px; padding: 0 8px; border: 1px solid #ddd; border-radius: 6px; background: #fff; font-size: 13px; width: 100%; color: #1a1a1a; }
+  .col-header { display: grid; grid-template-columns: 60px 1fr 110px 60px 36px; gap: 6px; padding: 0 8px; margin-bottom: 4px; }
+  .col-header span { font-size: 11px; color: #888; }
+  .del-btn { height: 28px; width: 28px; border: none; background: none; cursor: pointer; border-radius: 6px; color: #888; font-size: 16px; display: flex; align-items: center; justify-content: center; }
+  .del-btn:hover { background: #ffe0e0; color: #c92a2a; }
+  .pair-card { background: #fff; border: 1px solid #e0e0e0; border-radius: 10px; padding: 10px 14px; margin-bottom: 8px; }
+  .badge { font-size: 11px; padding: 2px 8px; border-radius: 6px; font-weight: 600; }
+  .badge-green { background: #d3f9d8; color: #1a7a2e; }
+  .badge-yellow { background: #fff3cd; color: #856404; }
+  .stat-row { display: flex; gap: 10px; margin-bottom: 1rem; flex-wrap: wrap; }
+  .stat { background: #f0f0f0; border-radius: 8px; padding: 8px 14px; font-size: 13px; color: #666; }
+  .stat span { font-size: 20px; font-weight: 600; color: #1a1a1a; display: block; }
+  .loading-bar-wrap { height: 4px; background: #e0e0e0; border-radius: 2px; margin: 10px 0; overflow: hidden; }
+  .loading-bar { height: 4px; background: #1864ab; border-radius: 2px; width: 0; transition: width 0.4s; }
+  .status-msg { font-size: 13px; color: #666; padding: 4px 0; }
+  .img-preview { max-width: 100%; max-height: 160px; border-radius: 8px; margin: 8px 0; object-fit: contain; }
+  .section-label { font-size: 12px; font-weight: 600; color: #666; text-transform: uppercase; letter-spacing: 0.04em; margin: 12px 0 6px; }
+  .flex-row { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 10px; }
+  .range-row { display: flex; align-items: center; gap: 8px; margin-top: 4px; }
+  .range-row input[type=range] { width: 110px; }
+  .empty-msg { font-size: 14px; color: #888; text-align: center; padding: 1.5rem 0; }
+  .city-list-wrap { max-height: 300px; overflow-y: auto; }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1><i class="ti ti-building"></i> Emparejador de Ciudades</h1>
+
+  <div class="tabs">
+    <button class="tab active" onclick="switchTab('import')"><i class="ti ti-upload"></i> Importar imagen</button>
+    <button class="tab" onclick="switchTab('cities')"><i class="ti ti-building"></i> Ciudades <span id="city-badge" style="font-size:11px;background:#e7f0fd;color:#1864ab;padding:1px 7px;border-radius:10px;margin-left:4px">0</span></button>
+    <button class="tab" onclick="switchTab('pairs')"><i class="ti ti-arrows-exchange"></i> Pares</button>
+  </div>
+
+  <div id="tab-import" class="panel active">
+    <div class="upload-zone" onclick="document.getElementById('img-input').click()">
+      <i class="ti ti-photo"></i>
+      <span class="upload-label">Toca para subir una imagen del juego</span>
+      <input type="file" id="img-input" accept="image/*" onchange="handleImage(this)" />
+    </div>
+    <div id="img-preview-wrap" style="display:none;margin-top:10px">
+      <img id="img-preview" class="img-preview" />
+      <div class="loading-bar-wrap"><div class="loading-bar" id="loading-bar"></div></div>
+      <p class="status-msg" id="status-msg"></p>
+      <div id="extracted-preview"></div>
+      <div class="flex-row" style="margin-top:8px">
+        <button class="btn btn-primary" id="add-all-btn" onclick="addExtracted()" style="display:none"><i class="ti ti-check"></i> Agregar todas</button>
+        <button class="btn" onclick="resetImport()"><i class="ti ti-refresh"></i> Nueva imagen</button>
+      </div>
+    </div>
+  </div>
+
+  <div id="tab-cities" class="panel">
+    <div class="flex-row">
+      <button class="btn btn-primary" onclick="switchTab('import')"><i class="ti ti-upload"></i> Desde imagen</button>
+      <button class="btn" onclick="addManual()"><i class="ti ti-plus"></i> Manual</button>
+      <button class="btn btn-danger" onclick="clearCities()" style="margin-left:auto"><i class="ti ti-trash"></i> Limpiar</button>
+    </div>
+    <div class="col-header"><span>ID</span><span>Nombre</span><span>Población</span><span>Edif.</span><span></span></div>
+    <div class="city-list-wrap"><div id="city-list"><p class="empty-msg">Sin ciudades aún.</p></div></div>
+  </div>
+
+  <div id="tab-pairs" class="panel">
+    <div class="flex-row" style="margin-bottom:1rem;align-items:flex-end">
+      <div>
+        <label style="font-size:13px;color:#555">Máx. dif. edif.</label>
+        <div class="range-row">
+          <input type="range" min="1" max="50" step="1" value="20" id="max-edif" oninput="document.getElementById('edif-val').textContent=this.value" />
+          <span id="edif-val" style="font-size:14px;font-weight:600;min-width:24px">20</span>
+        </div>
+      </div>
+      <div>
+        <label style="font-size:13px;color:#555">Máx. dif. pob.</label>
+        <div class="range-row">
+          <input type="range" min="500" max="20000" step="500" value="5000" id="max-pop" oninput="document.getElementById('pop-val').textContent=Number(this.value).toLocaleString()" />
+          <span id="pop-val" style="font-size:14px;font-weight:600;min-width:44px">5,000</span>
+        </div>
+      </div>
+      <button class="btn btn-primary" onclick="findPairs()"><i class="ti ti-arrows-exchange"></i> Emparejar</button>
+    </div>
+    <div id="pairs-result"><p class="empty-msg">Agrega ciudades y presiona "Emparejar".</p></div>
+  </div>
+</div>
+
+<script>
+let cities = [];
+let extractedCities = [];
+
+function switchTab(name) {
+  document.querySelectorAll('.tab').forEach((t,i) => t.classList.toggle('active', ['import','cities','pairs'][i]===name));
+  document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+}
+
+function handleImage(input) {
+  const file = input.files[0];
+  if (!file) return;
+  const reader = new FileReader();
+  reader.onload = e => {
+    document.getElementById('img-preview').src = e.target.result;
+    document.getElementById('img-preview-wrap').style.display = 'block';
+    analyzeImage(e.target.result.split(',')[1], file.type);
+  };
+  reader.readAsDataURL(file);
+}
+
+async function analyzeImage(b64, mtype) {
+  const bar = document.getElementById('loading-bar');
+  const status = document.getElementById('status-msg');
+  const preview = document.getElementById('extracted-preview');
+  bar.style.width = '30%';
+  status.textContent = 'Analizando imagen con IA...';
+  preview.innerHTML = '';
+  extractedCities = [];
+  document.getElementById('add-all-btn').style.display = 'none';
+  try {
+    bar.style.width = '60%';
+    const res = await fetch('/api/analyze', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ image: b64, mediaType: mtype })
+    });
+    bar.style.width = '85%';
+    const data = await res.json();
+    if (data.error) throw new Error(data.error);
+    extractedCities = data.cities;
+    bar.style.width = '100%';
+    status.textContent = extractedCities.length + ' ciudades detectadas. Revisa y corrige si es necesario.';
+    renderExtracted();
+    document.getElementById('add-all-btn').style.display = 'inline-flex';
+  } catch(e) {
+    bar.style.width = '100%';
+    status.textContent = 'Error: ' + e.message;
+  }
+}
+
+function renderExtracted() {
+  const preview = document.getElementById('extracted-preview');
+  preview.innerHTML = `
+    <div class="col-header" style="margin-top:12px"><span>ID</span><span>Nombre</span><span>Población</span><span>Edif.</span><span></span></div>
+    ${extractedCities.map((c,i) => `
+      <div class="city-row">
+        <input value="${c.id||''}" onchange="extractedCities[${i}].id=this.value" />
+        <input value="${c.name}" onchange="extractedCities[${i}].name=this.value" />
+        <input type="number" value="${c.pop}" onchange="extractedCities[${i}].pop=parseInt(this.value)||0" />
+        <input type="number" value="${c.edif}" onchange="extractedCities[${i}].edif=parseInt(this.value)||0" />
+        <button class="del-btn" onclick="extractedCities.splice(${i},1);renderExtracted()" aria-label="quitar"><i class="ti ti-x"></i></button>
+      </div>`).join('')}`;
+}
+
+function addExtracted() {
+  extractedCities.forEach(c => {
+    if (c.name && !isNaN(c.pop) && !isNaN(c.edif)) {
+      if (!cities.find(x => x.id===c.id && x.name===c.name)) cities.push({...c});
+    }
+  });
+  renderCities();
+  switchTab('cities');
+}
+
+function addManual() {
+  cities.push({id:'', name:'Nueva ciudad', pop:0, edif:0});
+  renderCities();
+}
+
+function removeCity(i) { cities.splice(i,1); renderCities(); }
+
+function clearCities() {
+  if (confirm('¿Eliminar todas las ciudades?')) { cities=[]; renderCities(); }
+}
+
+function renderCities() {
+  document.getElementById('city-badge').textContent = cities.length;
+  const el = document.getElementById('city-list');
+  if (!cities.length) { el.innerHTML='<p class="empty-msg">Sin ciudades aún.</p>'; return; }
+  el.innerHTML = cities.map((c,i) => `
+    <div class="city-row">
+      <input value="${c.id}" onchange="cities[${i}].id=this.value" placeholder="#ID" />
+      <input value="${c.name}" onchange="cities[${i}].name=this.value" />
+      <input type="number" value="${c.pop}" onchange="cities[${i}].pop=parseInt(this.value)||0" />
+      <input type="number" value="${c.edif}" onchange="cities[${i}].edif=parseInt(this.value)||0" />
+      <button class="del-btn" onclick="removeCity(${i})" aria-label="eliminar"><i class="ti ti-x"></i></button>
+    </div>`).join('');
+}
+
+function findPairs() {
+  const maxEdif = parseInt(document.getElementById('max-edif').value);
+  const maxPop = parseInt(document.getElementById('max-pop').value);
+  const pairs = [];
+  for (let i=0;i<cities.length;i++) {
+    for (let j=i+1;j<cities.length;j++) {
+      const de = Math.abs(cities[i].edif - cities[j].edif);
+      const dp = Math.abs(cities[i].pop - cities[j].pop);
+      if (de<=maxEdif && dp<=maxPop) pairs.push({a:cities[i],b:cities[j],de,dp});
+    }
+  }
+  pairs.sort((x,y)=>(x.de+x.dp/1000)-(y.de+y.dp/1000));
+  const el = document.getElementById('pairs-result');
+  if (!pairs.length) { el.innerHTML='<p class="empty-msg">Ningún par cumple las condiciones.</p>'; return; }
+  const perfect = pairs.filter(p=>p.de<=5&&p.dp<=2000);
+  const good = pairs.filter(p=>!(p.de<=5&&p.dp<=2000));
+  let html = `<div class="stat-row">
+    <div class="stat"><span>${pairs.length}</span>pares válidos</div>
+    <div class="stat"><span>${perfect.length}</span>perfectos</div>
+    <div class="stat"><span>${cities.length}</span>ciudades</div>
+  </div>`;
+  if (perfect.length) {
+    html += `<p class="section-label"><i class="ti ti-star"></i> Perfectos (≤5 edif, ≤2k pob)</p>`;
+    html += perfect.map(p=>`<div class="pair-card">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+        <span class="badge badge-green">Perfecto</span>
+        <span style="font-size:12px;color:#888">${p.a.id||''} — ${p.b.id||''}</span>
+      </div>
+      <p style="font-size:15px;font-weight:600;margin:0 0 4px">${p.a.name} ↔ ${p.b.name}</p>
+      <p style="font-size:13px;color:#666;margin:0">Dif. edif: <b>${p.de}</b> &nbsp;|&nbsp; Dif. pob: <b>${p.dp.toLocaleString()}</b></p>
+    </div>`).join('');
+  }
+  if (good.length) {
+    html += `<p class="section-label"><i class="ti ti-check"></i> Buenos pares</p>`;
+    html += good.map(p=>`<div class="pair-card">
+      <div style="display:flex;align-items:center;gap:8px;margin-bottom:4px">
+        <span class="badge badge-yellow">Válido</span>
+        <span style="font-size:12px;color:#888">${p.a.id||''} — ${p.b.id||''}</span>
+      </div>
+      <p style="font-size:15px;font-weight:600;margin:0 0 4px">${p.a.name} ↔ ${p.b.name}</p>
+      <p style="font-size:13px;color:#666;margin:0">Dif. edif: <b>${p.de}</b> &nbsp;|&nbsp; Dif. pob: <b>${p.dp.toLocaleString()}</b></p>
+    </div>`).join('');
+  }
+  el.innerHTML = html;
+}
+
+renderCities();
+</script>
+</body>
+</html>
